@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="CC0-1.0"
+
+[[mods]]
+modId="mr_pinks"
+version="${version}"
+displayName="Mr Pink's Potion Pack"
+logoFile="assets/mr_pinks/textures/item/blue_potion.png"
+logoBlur=false
+description="Adds Mr Pink's potions."
+
+[[dependencies.mr_pinks]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,21.2)"
+
+[[dependencies.mr_pinks]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+
+[[mixins]]
+config="mr_pinks.mixins.json"

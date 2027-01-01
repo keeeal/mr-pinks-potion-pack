@@ -1,72 +1,121 @@
 plugins {
-	id 'fabric-loom' version '0.12-SNAPSHOT'
-	id 'maven-publish'
+    id 'java'
+    id 'com.diffplug.spotless' version '7.0.4'
+    id 'net.neoforged.moddev' version '2.0.152'
 }
 
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
+group = 'au.keal'
+version = '0.0.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-archivesBaseName = project.archives_base_name
-version = project.mod_version
-group = project.maven_group
-
-repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
+neoForge {
+    version = '21.1.269'
+    runs {
+        client { client() }
+    }
+    mods {
+        mr_pinks { sourceSet sourceSets.main }
+    }
 }
 
-dependencies {
-	// To change the versions see the gradle.properties file
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+// Match the colour bits in Mix. Keep each item at native resolution in the atlas.
+def mixtureResources = tasks.register('mixtureResources') {
+    def colors = ['blue', 'gold', 'red', 'white']
+    def mixes = [
+        ['gills', '#388DFF', 'Gills'],
+        ['creatine_overload', '#FFCA28', 'Inertia'],
+        ['water_retention', '#569998', 'Human Pinball'],
+        ['hypermetabolism', '#EF3434', 'Combustion'],
+        ['sugar_crash', '#A846DF', 'Steam Pressure'],
+        ['pre_workout', '#FF7629', 'Wrecking Ball'],
+        ['delayed_onset_muscle_soreness', '#B65661', 'Mass Hysteria'],
+        ['reverse_rush', '#EEEEFF', 'Reverse Rush'],
+        ['short_term_memory_loss', '#9CCEFF', 'Short Term Memory Loss'],
+        ['the_jitters', '#FFF59C', 'Restless Leg Syndrome'],
+        ['muscle_memory', '#71D7BA', 'One Small Step'],
+        ['restless_leg_syndrome', '#FF561C', 'Pre Workout'],
+        ['clinically_awake', '#DD86FF', 'Chronic Overthinking'],
+        ['personal_best', '#FFAF72', 'Running On Fumes'],
+        ['mr_pink', '#FF3399', 'Mr Pink'],
+    ]
+    def textures = file('src/main/resources/assets/mr_pinks/textures/item')
+    def items = colors.collect { new File(textures, it + '_potion.png') }
+    def output = layout.buildDirectory.dir('generated/mixtureResources')
+    inputs.files(items)
+    inputs.property('mixes', mixes)
+    outputs.dir(output)
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    doLast {
+        def folder = new File(output.get().asFile, 'assets/mr_pinks/textures/mob_effect')
+        folder.mkdirs()
+        def advancements = new File(output.get().asFile, 'data/mr_pinks/advancement')
+        advancements.mkdirs()
+        mixes.eachWithIndex { mix, index ->
+            def (name, colour, title) = mix
+            int mask = index + 1
+            def bits = (0..3).findAll { bit -> (mask & (1 << bit)) != 0 }
+            def cans = bits.collect { items[it] }
+            def parentMask = mask - Integer.highestOneBit(mask)
+            def advancement = [
+                parent: parentMask ? "mr_pinks:${mixes[parentMask - 1][0]}" : 'minecraft:husbandry/root',
+                display: [
+                    icon: [id: "mr_pinks:${colors[bits.last()]}_potion"],
+                    title: [text: title, color: colour],
+                    description: [translate: "effect.mr_pinks.${name}", color: colour],
+                    frame: mask == 15 ? 'goal' : 'task'
+                ],
+                criteria: [drink: [
+                    trigger: 'minecraft:effects_changed',
+                    conditions: [effects: [("mr_pinks:${name}".toString()): [:]]]
+                ]]
+            ]
+            new File(advancements, name + '.json').text = groovy.json.JsonOutput.toJson(advancement)
+
+            def target = new File(folder, name + '.png')
+            if (cans.size() == 1) {
+                target.bytes = cans.first().bytes
+                return
+            }
+
+            // The visible can is eight pixels wide. Advance six pixels per layer.
+            int size = 16 + 6 * (cans.size() - 2)
+            def sprite = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def graphics = sprite.createGraphics()
+            cans.eachWithIndex { can, i ->
+                graphics.drawImage(javax.imageio.ImageIO.read(can), i * 6 - 3, (size - 16).intdiv(2), null)
+            }
+            graphics.dispose()
+            javax.imageio.ImageIO.write(sprite, 'png', target)
+        }
+    }
 }
 
 processResources {
-	inputs.property "version", project.version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": project.version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	// Minecraft 1.18 (1.18-pre2) upwards uses Java 17.
-	it.options.release = 17
-}
-
-java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
-	withSourcesJar()
+    from mixtureResources
+    def metadata = [version: project.version]
+    inputs.properties metadata
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand metadata
+    }
 }
 
 jar {
-	from("LICENSE") {
-		rename { "${it}_${project.archivesBaseName}"}
-	}
+    from 'LICENSE'
 }
 
-// configure the maven publication
-publishing {
-	publications {
-		mavenJava(MavenPublication) {
-			from components.java
-		}
-	}
+// Include the GameTest harness only in development runs.
+if (providers.gradleProperty('gameTests').isPresent()) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    neoForge.runs.create('gameTestServer') {
+        type = 'gameTestServer'
+        gameDirectory = file('run/gametest')
+    }
+    jar.exclude '**/*Tests*.class'
+}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
-	}
+spotless {
+    java {
+        target 'src/**/*.java'
+        googleJavaFormat('1.25.2').aosp()
+    }
 }

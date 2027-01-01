@@ -1,33 +1,14 @@
-# gradle
-
 .gradle/
 build/
-out/
-classes/
-
-# eclipse
-
-*.launch
-
-# idea
+run/
 
 .idea/
 *.iml
-*.ipr
-*.iws
-
-# vscode
-
-.settings/
+out/
 .vscode/
-bin/
+.settings/
 .classpath
 .project
-
-# macos
-
-*.DS_Store
-
-# fabric
-
-run/
+bin/
+*.launch
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "au.keal.mr_pinks.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["RapidSwingMixin", "VendorMixin", "BulldozerMixin", "WebMixin", "SprintMixin", "LavaStrideMixin"],
+  "client": ["RapidAttackMixin", "RapidMiningMixin", "AwakeMixin", "SoftBlockMixin", "ShakesHandMixin", "DrinkSpeedFovMixin", "InertiaMixin", "PinballMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
