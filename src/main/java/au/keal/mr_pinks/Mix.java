@@ -22,9 +22,11 @@ public enum Mix {
     RUNNING_ON_FUMES("personal_best", 14, 0xFFAF72),
     MR_PINK("mr_pink", 15, 0xFF3399);
 
-    static final int SPEED_PER_CAN = 3;
+    static final int FIRST_CAN_SPEED = 5;
+    static final int EXTRA_CAN_SPEED = 3;
     static final int MAX_SPEED_LEVEL = 20;
-    static final int MAX_DOSES = Math.ceilDiv(MAX_SPEED_LEVEL, SPEED_PER_CAN);
+    static final int MAX_DOSES =
+            1 + Math.ceilDiv(MAX_SPEED_LEVEL - FIRST_CAN_SPEED, EXTRA_CAN_SPEED);
     static final int DURATION = 45 * 20;
     private static final Mix[] BY_MASK = new Mix[16];
 

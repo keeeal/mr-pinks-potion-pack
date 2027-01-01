@@ -107,8 +107,10 @@ final class ClientEvents {
                 drift = drift.scale((left - 1.0) / left);
             } else {
                 brake = 0;
-                if (wish.lengthSqr() > 0) drift = drift.lerp(wish.scale(speed * 2.15), .12);
-                else if (!MOMENTUM.on(p)) drift = drift.scale(.8);
+                if (MOMENTUM.on(p)) {
+                    if (forward) drift = Movement.goldMomentum(drift, wish, speed * 2.15);
+                } else if (wish.lengthSqr() > 0) drift = drift.lerp(wish.scale(speed * 2.15), .12);
+                else drift = drift.scale(.8);
             }
             motion = drift.add(0, motion.y, 0);
             input.forwardImpulse = input.leftImpulse = 0;

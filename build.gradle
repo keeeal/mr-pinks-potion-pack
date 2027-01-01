@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'au.keal'
-version = '0.0.1'
+version = '1.0.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
@@ -55,13 +55,20 @@ def mixtureResources = tasks.register('mixtureResources') {
             int mask = index + 1
             def bits = (0..3).findAll { bit -> (mask & (1 << bit)) != 0 }
             def cans = bits.collect { items[it] }
+            def drinks = bits.collect { colors[it] }
+            def description = [
+                1: "Drink Mr Pink's ${drinks[0]} potion",
+                2: "Combine Mr Pink's ${drinks[0]} and ${drinks[1]} potions",
+                3: "Combine Mr Pink's ${drinks[0]}, ${drinks[1]}, and ${drinks[2]} potions",
+                4: 'Become Mr Pink'
+            ][drinks.size()]
             def parentMask = mask - Integer.highestOneBit(mask)
             def advancement = [
                 parent: parentMask ? "mr_pinks:${mixes[parentMask - 1][0]}" : 'minecraft:husbandry/root',
                 display: [
                     icon: [id: "mr_pinks:${colors[bits.last()]}_potion"],
                     title: [text: title, color: colour],
-                    description: [translate: "effect.mr_pinks.${name}", color: colour],
+                    description: [text: description, color: colour],
                     frame: mask == 15 ? 'goal' : 'task'
                 ],
                 criteria: [drink: [

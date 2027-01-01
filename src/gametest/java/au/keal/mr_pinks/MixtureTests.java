@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -28,6 +29,34 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MixtureTests {
     private static final String[] COLORS = {"blue", "gold", "red", "white"};
+
+    @GameTest(
+            templateNamespace = "minecraft",
+            template = "village/plains/houses/plains_small_house_1")
+    public static void goldMomentum(GameTestHelper test) {
+        var forward = new Vec3(0, 0, 1);
+        var drift = Vec3.ZERO;
+        for (int tick = 0; tick < 3; tick++) drift = Movement.goldMomentum(drift, forward, 1);
+        test.assertTrue(drift.z > .9 && drift.z <= 1, "Gold should accelerate rapidly from rest");
+
+        var initial = forward.scale(.5);
+        var straight = Movement.goldMomentum(initial, forward, 1);
+        var diagonal = new Vec3(1, 0, 1).normalize();
+        var turn = Movement.goldMomentum(initial, diagonal, 1);
+        var side = Movement.goldMomentum(initial, new Vec3(1, 0, 0), 1);
+        var reverse = Movement.goldMomentum(initial, forward.scale(-1), 1);
+        double straightResponse = (straight.z - initial.z) / (1 - initial.z);
+        double turnResponse = turn.x / diagonal.x;
+        double reverseResponse = (initial.z - reverse.z) / (initial.z + 1);
+        test.assertTrue(Math.abs(straightResponse - .60) < .001, "Expected 60% straight ahead");
+        test.assertTrue(Math.abs(turnResponse - .219) < .002, "Expected about 22% at 45 degrees");
+        test.assertTrue(
+                turnResponse > side.x && side.x > reverseResponse,
+                "Steering should weaken as the turn angle increases");
+        test.assertTrue(
+                Math.abs(reverseResponse - .021) < .001, "Expected about 2.1% facing backwards");
+        test.succeed();
+    }
 
     @GameTest(
             templateNamespace = "minecraft",
@@ -183,6 +212,12 @@ public class MixtureTests {
                 Mix mix = active(p);
                 test.assertTrue(mix != null && mix.mask == mask, "Wrong mixture for mask " + mask);
                 seen.add(mix);
+                if (mix == RESTLESS_LEG_SYNDROME)
+                    test.assertTrue(Perk.LONG_JUMP.on(p), "Gold + White missing Long Jump");
+                if (mix == MR_PINK)
+                    test.assertTrue(
+                            Perk.AIR_CONTROL.on(p) && !Perk.LONG_JUMP.on(p),
+                            "Mr Pink should have air control without drift");
                 var advancement =
                         p.getServer()
                                 .getAdvancements()
@@ -206,7 +241,7 @@ public class MixtureTests {
                         "Wrong shake level for " + mix);
                 var speed = p.getEffect(MobEffects.MOVEMENT_SPEED);
                 test.assertTrue(
-                        speed != null && speed.getAmplifier() == (tier == 4 ? 19 : step * 6 + 2),
+                        speed != null && speed.getAmplifier() == (tier == 4 ? 19 : step * 6 + 4),
                         "Wrong speed for " + mix);
                 test.assertTrue(
                         Perk.FEATHER_FALLING.level(p) == 10,
@@ -248,6 +283,8 @@ public class MixtureTests {
                         Perk.ORBIT,
                         Perk.GRAVITY_SLAM,
                         Perk.ANCHORED,
+                        Perk.RAM,
+                        Perk.BULLDOZER,
                         Perk.BULLET_TIME,
                         Perk.PROJECTILE_DILATION,
                         Perk.ENEMY_SENSE,
@@ -255,6 +292,8 @@ public class MixtureTests {
                     }) test.assertTrue(perk.on(p), "Mr Pink missing " + perk);
             test.assertTrue(
                     !Perk.THICK_SKIN.on(p)
+                            && !Perk.COLLISION_DAMAGE.on(p)
+                            && !Perk.CONCUSSION.on(p)
                             && !Perk.RUNNERS_HIGH.on(p)
                             && !Perk.SECOND_WIND.on(p)
                             && Perk.INVULNERABLE.on(p)
@@ -298,9 +337,26 @@ public class MixtureTests {
         test.assertTrue(!p.getPersistentData().contains(Metabolism.KEY), "Leaked state");
         consume(p, 3);
         test.assertTrue(
-                Perk.REVERSE.on(p) && p.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() == 2,
+                Perk.REVERSE.on(p) && p.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() == 4,
                 "White speed");
         test.assertTrue(p.getEffect(MobEffects.JUMP).getAmplifier() == 3, "Expected Jump Boost IV");
+        for (int level : new int[] {8, 11, 14, 17, 20}) {
+            consume(p, 3);
+            test.assertTrue(
+                    p.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() + 1 == level,
+                    "Expected Speed " + level + " after another white drink");
+        }
+        test.assertTrue(Perk.SHAKES.level(p) == 6, "Six drinks should grant The Shakes VI");
+        p.baseTick();
+        tick(p);
+        consume(p, 3);
+        test.assertTrue(
+                Perk.SHAKES.level(p) == 6
+                        && p.getEffect(Perk.SHAKES.effect).getDuration() == DURATION,
+                "A seventh drink should refresh The Shakes VI");
+        test.assertTrue(
+                p.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() == 19,
+                "Speed should remain capped at XX");
         for (int i = 0; i < DURATION - 1; i++) {
             p.baseTick();
             tick(p);

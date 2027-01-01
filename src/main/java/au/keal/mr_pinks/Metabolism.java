@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
@@ -40,9 +42,15 @@ final class Metabolism {
             data.remove("phase");
             p.getPersistentData().put(KEY, data);
             Movement.clear(p);
-            if (m == MR_PINK)
+            if (m == MR_PINK) {
                 p.connection.send(
                         new ClientboundSetTitleTextPacket(Component.literal("§dMR PINK")));
+                // Layer the beacon a fifth apart with a bright amethyst overtone.
+                p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .85F, .8F);
+                p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .6F, 1.2F);
+                p.playNotifySound(
+                        SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, .7F, 1.6F);
+            }
         }
         DrinkEffects.sync(p, m, data, doses);
     }

@@ -40,7 +40,11 @@ final class DrinkEffects {
     }
 
     private void select(ServerPlayer p, Mix mix, int doses) {
-        add(MOVEMENT_SPEED, Math.min(Mix.MAX_SPEED_LEVEL, doses * Mix.SPEED_PER_CAN));
+        add(
+                MOVEMENT_SPEED,
+                Math.min(
+                        Mix.MAX_SPEED_LEVEL,
+                        Mix.FIRST_CAN_SPEED + (doses - 1) * Mix.EXTRA_CAN_SPEED));
         if (mix != Mix.MR_PINK) add(SHAKES.effect, doses);
         switch (mix) {
             case GILLS -> {
@@ -101,16 +105,9 @@ final class DrinkEffects {
                 if (!p.getAbilities().flying) {
                     add(DOLPHINS_GRACE, 1);
                     add(JUMP, 4);
-                    add(
-                            AUTO_RUN,
-                            AUTO_VAULT,
-                            LONG_JUMP,
-                            LOW_GRAVITY,
-                            AIR_CONTROL,
-                            DOUBLE_JUMP,
-                            STOMP);
+                    add(AUTO_RUN, AUTO_VAULT, LOW_GRAVITY, AIR_CONTROL, DOUBLE_JUMP, STOMP);
                     add(SURFACE_TENSION, LAVA_STRIDE, WALL_RUN, AIR_RUN);
-                    add(PRESSURE, RELEASE, STEAM_BLAST, RAM);
+                    add(PRESSURE, RELEASE, STEAM_BLAST, RAM, BULLDOZER);
                 }
             }
         }
@@ -177,7 +174,7 @@ final class DrinkEffects {
                 mix == null
                         ? 0
                         : switch (mix) {
-                            case MR_PINK -> p.getAbilities().flying ? 5 : 6;
+                            case MR_PINK -> p.getAbilities().flying ? 7 : 9;
                             case CHRONIC_OVERTHINKING -> 1;
                             case PRE_WORKOUT -> 2;
                             case INERTIA, WRECKING_BALL ->
@@ -189,6 +186,7 @@ final class DrinkEffects {
         if (!overCap
                 && doses == 0
                 && data.contains("doses")
+                && data.getInt("doses") <= Mix.MAX_DOSES
                 && data.contains("phase")
                 && phase == data.getInt("phase")) return;
         if (doses == 0 && mix != null) {
@@ -197,6 +195,7 @@ final class DrinkEffects {
                             ? Mix.MAX_DOSES
                             : Math.max(data.getInt("doses"), Integer.bitCount(mix.mask));
         }
+        doses = Math.min(doses, Mix.MAX_DOSES);
         data.putInt("doses", doses);
         data.putInt("phase", phase);
         var wanted = new DrinkEffects();

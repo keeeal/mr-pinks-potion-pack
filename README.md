@@ -8,8 +8,10 @@ change your abilities, or repeat a colour to go faster with the same effects.
 
 ## Installation
 
-Install NeoForge 21.1.x for Minecraft 1.21.1 and put the mod JAR in the
-`mods/` folder on the client and server. Aquaculture 2 is optional.
+Install NeoForge 21.1.x for Minecraft 1.21.1. Download the mod JAR from
+[GitHub Releases](https://github.com/keeeal/mr-pinks-potion-pack/releases/latest)
+and put it in the `mods/` folder on both the client and server.
+Aquaculture 2 is optional.
 
 ## Finding drinks
 
@@ -42,13 +44,13 @@ and 0.7 XP.
 
 ## Drinks and movement
 
-Every can, including a duplicate, resets the timer to 45 seconds and
-adds three levels of vanilla Speed (+60% of base
-speed) until you reach Speed XX. Seven cans or all four colours
-give Speed XX (500%). The speed boost leaves your field of view unchanged. Milk or
-expiration resets the count. A new colour replaces the previous set of effects.
+Every can, including a duplicate, resets the timer to 45 seconds.
+The first can grants Speed V. Each additional can adds three levels,
+reaching Speed XX (500% of base speed) after six cans.
+Combining all four colours immediately grants Speed XX.
+The speed boost leaves your field of view unchanged. Milk or expiration resets the count. A new colour replaces the previous set of effects.
 The Shakes affects both visible hands and held items in first person.
-Every can, including duplicates, increases the tremor up to level VII.
+Every can, including duplicates, increases the tremor up to level VI.
 Drinking all four colours removes it immediately, even at maximum speed.
 
 When the 45-second timer runs out, you get vanilla Slowness I for three
@@ -72,7 +74,7 @@ The table notes exceptions.
 | Colours | Effects and controls |
 | --- | --- |
 | Blue | Breathe underwater, gain Night Vision while submerged and swim faster with Dolphin’s Grace. Lose air on land and go blind at zero air. |
-| Gold | Only forward input works. Turn to steer. Knockback changes your slide. Hold sneak for three seconds to brake. Walls hurt. |
+| Gold | Only forward input works. Build speed rapidly by facing the direction of your slide. The sharper the turn, the less forward input changes your momentum. Knockback changes your slide. Hold sneak for three seconds to brake. Walls hurt. |
 | Red | Stay visibly on fire, resist fire and lava damage and ignite contacts for four seconds. After two seconds standing still, lose three hearts per second until you move. |
 | White | Both forward and backward move backwards. Jump Boost IV. |
 | Blue + Gold | Ricochet off walls, floors and creatures. Wall and creature impacts preserve 90% of incoming horizontal speed and lock horizontal movement for one second while still allowing jumps. Floor bounces retain 75% of downward speed. Sneak before impact to dampen rebounds. |
@@ -89,12 +91,15 @@ The table notes exceptions.
 
 ### All four colours (Mr Pink)
 
+When you drink the fourth distinct colour, the **MR PINK** title appears
+with layered beacon and amethyst sounds that only you hear. Additional
+drinks refresh the timer without replaying the title or sounds.
+
 You also gain the item magnet, mob orbit, gravitational slam and knockback
 resistance from Blue + Gold + Red, plus all Blue + Red + White benefits.
 You can still sleep. Mr Pink grants no creative flight.
 
-Mr Pink also grants Dolphin’s Grace, Jump
-Boost IV, automatic sprinting, 3.5-block steps, long jumps, low gravity,
+Mr Pink also grants Dolphin’s Grace, Jump Boost IV, automatic sprinting, 3.5-block steps, low gravity,
 air steering, double jumps, wall running, two seconds of air walking,
 and water and lava traversal.
 Ground time builds pressure. Sneak and jump to launch, then release sneak
@@ -107,7 +112,7 @@ Rapid Strikes speeds up hand swings, melee recharge and mining, and
 shortens the delay between blocks. Hold attack on a target to strike again as soon
 as the weapon recharges. Swings take at least one game tick.
 
-Gold + Red lets you move through leaves, dirt, sand, cobwebs, glass and glass
+Gold + Red and Mr Pink let you move through leaves, dirt, sand, cobwebs, glass and glass
 panes in Survival. Blocks in your path break on contact using normal break
 permissions. Ground beneath your feet stays solid. Set
 `wreckingBallBreaksBlocks = false` in the server config to disable terrain damage.
@@ -128,6 +133,12 @@ The build includes a formatting check. Run `make format` to fix any violations.
 Run `./gradlew runClient` to play. Game tests use a separate world under
 `run/gametest`. On Windows,
 use `gradlew.bat` in place of `./gradlew`.
+
+## Releases
+
+Set the version in `build.gradle` and publish a GitHub release tagged with
+that version. The [release workflow](.github/workflows/release.yml) builds
+the tagged commit and attaches the mod JAR to the release.
 
 ## License
 

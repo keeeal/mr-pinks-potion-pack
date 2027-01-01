@@ -31,6 +31,18 @@ final class Movement {
     private int still, heat, dash, cooldown, runningTicks;
     private boolean sneaking;
 
+    // Both vectors are horizontal and forward is a unit vector. Keep some steering
+    // even when facing backwards so the player can eventually reverse.
+    static Vec3 goldMomentum(Vec3 drift, Vec3 forward, double targetSpeed) {
+        double alignment = drift.lengthSqr() < 1e-8 ? 1 : drift.normalize().dot(forward);
+        // Blend gradual and sharp steering equally, keeping 60% response straight ahead.
+        double weight = (1 + alignment) * .5;
+        double gradual = .04 + .56 * weight * weight * weight;
+        double resistance = 1 + 8.4 * (1 - alignment);
+        double sharp = .60 / (resistance * resistance);
+        return drift.lerp(forward.scale(targetSpeed), (gradual + sharp) * .5);
+    }
+
     static void clear(ServerPlayer p) {
         STATES.remove(p);
     }
